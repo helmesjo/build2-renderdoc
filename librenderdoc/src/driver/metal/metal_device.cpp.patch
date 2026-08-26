@@ -1,0 +1,13 @@
+--- metal_device.cpp.orig	2026-11-16 17:57:19
++++ metal_device.cpp	2026-11-16 17:57:01
+@@ -229,8 +229,8 @@
+     NS::String *defaultType = NS::String::string("default", NS::UTF8StringEncoding);
+     NS::String *metallibExt = NS::String::string("metallib", NS::UTF8StringEncoding);
+     NS::Bundle *mainAppBundle = NS::Bundle::mainBundle();
+-    NS::String *defaultLibaryPath = mainAppBundle->pathForResource(defaultType, metallibExt);
+-    NS::Data *fileData = NS::Data::dataWithContentsOfFile(defaultLibaryPath);
++    NS::String *defaultLibaryPath = rdoc_pathForResource(mainAppBundle, defaultType, metallibExt);
++    NS::Data *fileData = rdoc_dataWithContentsOfFile(defaultLibaryPath);
+     dispatch_data_t dispatchData =
+         dispatch_data_create(fileData->bytes(), fileData->length(), dispatch_get_main_queue(),
+                              DISPATCH_DATA_DESTRUCTOR_DEFAULT);

@@ -3,3 +3,6 @@ location: librenderdoc-app/
 
 :
 location: librenderdoc/
+
+:
+location: renderdoccmd/

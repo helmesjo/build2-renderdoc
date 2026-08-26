@@ -2,15 +2,101 @@
 #
 #cxx.internal.scope = current
 
-cxx.std = latest
+# Upstream is C++14 (Metal C++17). latest is C++26 here and rejects PointerVal brace-init.
+cxx.std = 17
 
+using c
 using cxx
+using cxx.objcxx
+using in
 
-hxx{*}: extension = hpp
+# RenderDoc compiles Objective-C++ that uses Apple's blocks extension
+# (apple_helpers.mm, vk_apple_helpers.mm). GCC cannot parse that, same as
+# metal-cpp.
+#
+if ($cxx.target.class == 'macos' && $cc.id == 'gcc')
+  fail 'librenderdoc requires Clang on macOS: GCC has no Objective-C blocks support'
+
+# Upstream builds only renderdoc.dll on Windows, with Visual Studio.
+# Capture injects it into the target process, and it loads its embedded
+# data from its own module resources (data/renderdoc.rc).
+#
+if ($cxx.target.class == 'windows')
+{
+  if ($cxx.target.system != 'win32-msvc')
+    fail 'librenderdoc requires the MSVC toolset on Windows'
+
+  switch $bin.lib
+  {
+    case 'static'
+      fail 'librenderdoc requires the shared library on Windows'
+
+    case 'both'
+      bin.lib = shared
+  }
+}
+
+hxx{*}: extension = h
 ixx{*}: extension = ipp
-txx{*}: extension = tpp
+txx{*}: extension = inl
 cxx{*}: extension = cpp
 
 # The test target for cross-testing (running tests under Wine, etc).
 #
 test.target = $cxx.target
+
+# Graphics API selection. Vulkan is the portable default. GL matches
+# upstream ENABLE_GL (on except Windows). Metal is off as upstream's
+# ENABLE_METAL. D3D follows the host.
+#
+config [bool] config.librenderdoc.vulkan ?= true
+config [bool] config.librenderdoc.gl     ?= ($cxx.target.class != 'windows')
+config [bool] config.librenderdoc.metal  ?= false
+config [bool] config.librenderdoc.d3d11  ?= ($cxx.target.class == 'windows')
+config [bool] config.librenderdoc.d3d12  ?= ($cxx.target.class == 'windows')
+
+assert (!$config.librenderdoc.metal || $cxx.target.class == 'macos') \
+  'config.librenderdoc.metal requires macOS'
+
+assert (!($config.librenderdoc.d3d11 || $config.librenderdoc.d3d12) || \
+        $cxx.target.class == 'windows') \
+  'config.librenderdoc.d3d11/d3d12 require Windows'
+
+# NVIDIA counters. They need libnvperf, which downloads the Nsight Perf SDK
+# and is only available for x86_64 Linux and Windows.
+#
+nvperf_supported = ($cxx.target.cpu == 'x86_64' && \
+                    ($cxx.target.class == 'linux' || \
+                     $cxx.target.class == 'windows'))
+
+config [bool] config.librenderdoc.nvperf ?= $nvperf_supported
+
+assert (!$config.librenderdoc.nvperf || $nvperf_supported) \
+  'config.librenderdoc.nvperf requires x86_64 Linux or Windows'
+
+# Linux windowing systems, as upstream's ENABLE_XLIB, ENABLE_XCB, and
+# ENABLE_UNSUPPORTED_EXPERIMENTAL_POSSIBLY_BROKEN_WAYLAND. Unset, a system
+# is enabled if its libraries are found, false disables it, and true
+# requires it.
+#
+config [bool] config.librenderdoc.xlib    ?= [null]
+config [bool] config.librenderdoc.xcb     ?= [null]
+config [bool] config.librenderdoc.wayland ?= false
+
+for w: xlib xcb wayland
+{
+  if ($(config.librenderdoc.$w) == true && $cxx.target.class != 'linux')
+    fail "config.librenderdoc.$w is only supported on Linux"
+}
+
+# GL uses GLX on Linux, which needs Xlib.
+#
+if ($cxx.target.class == 'linux' && \
+    $config.librenderdoc.gl && $config.librenderdoc.xlib == false)
+  fail 'config.librenderdoc.gl requires config.librenderdoc.xlib'
+
+# On Wayland, GL needs EGL, which is not built on Linux. Upstream disables
+# GL in this case.
+#
+if ($config.librenderdoc.wayland == true && $config.librenderdoc.gl)
+  fail 'config.librenderdoc.wayland requires config.librenderdoc.gl=false'

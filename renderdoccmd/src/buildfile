@@ -1,6 +1,111 @@
-libs =
-#import libs += libhello%lib{hello}
+import! [metadata, rule_hint=cxx.link] renderdoc = librenderdoc%lib{renderdoc}
 
-exe{renderdoccmd}: {hxx ixx txx cxx}{**} $libs testscript
+libs = $renderdoc
 
-cxx.poptions =+ "-I$out_root" "-I$src_root"
+# Linux windowing systems, as enabled in librenderdoc. The source includes
+# X11/Xlib-xcb.h for Xlib and calls Xlib for both Xlib and XCB, so XCB is
+# only enabled together with Xlib. Wayland is capture-only and needs no
+# library here.
+#
+xlib_on = $($renderdoc: librenderdoc.xlib)
+xcb_on = ($xlib_on && $($renderdoc: librenderdoc.xcb))
+wayland_on = $($renderdoc: librenderdoc.wayland)
+
+if $xlib_on
+{
+  import? [rule_hint=cxx.link] x11 = x11%libs{X11}
+  import? [rule_hint=cxx.link] x11_xcb = x11-xcb%libs{X11-xcb}
+
+  if ($x11 == [null] || $x11_xcb == [null])
+    fail 'librenderdoc has Xlib enabled but libX11 or libX11-xcb is not found'
+
+  libs += $x11 $x11_xcb
+}
+
+if $xcb_on
+{
+  import! [rule_hint=cxx.link] xcb = xcb%libs{xcb}
+  libs += $xcb
+}
+
+exe{renderdoccmd}: {hxx cxx}{renderdoccmd} 3rdparty/cmdline/hxx{cmdline} $libs testscript
+exe{renderdoccmd}: cxx{renderdoccmd_linux}: include = ($cxx.target.class == 'linux')
+exe{renderdoccmd}: cxx{renderdoccmd_apple}: include = ($cxx.target.class == 'macos')
+exe{renderdoccmd}: mm{apple/cocoa_window}: include = ($cxx.target.class == 'macos')
+exe{renderdoccmd}: cxx{renderdoccmd_win32}: include = ($cxx.target.class == 'windows')
+
+# API headers are included as <replay/...> and <app/renderdoc_app.h>.
+# Private to this executable.
+#
+exe{renderdoccmd}: api/replay/hxx{*} api/app/hxx{*}:
+{
+  include = adhoc
+  install = false
+}
+
+exe{renderdoccmd}: api/replay/file{pipestate.inl renderdoc_tostr.inl}:
+{
+  include = adhoc
+  install = false
+}
+
+# Replay headers are the upstream api/ tree, symlinked into this package so
+# archive builds do not need a sibling librenderdoc source path.
+#
+# PYTHON_AVAILALBE is the upstream spelling.
+#
+# subdir=src: sources and the api/3rdparty overlays live in src_base, not src_root.
+#
+# DoStringise is hidden in the shared library, so the executable keeps its
+# own copies. A static link is one image and uses the archive copies.
+#
+cxx.poptions += "-I$out_root" "-I$src_root" "-I$out_base" "-I$src_base" \
+                "-I$src_base/3rdparty" "-I$src_base/api" \
+                -DPYTHON_AVAILALBE=0
+
+if ($bin.link_member(exe) == 'liba')
+  cxx.poptions += -DRDOC_LINK_STATIC
+
+# rdcstr.h declares operator"" _lit. Clang warns about that space (CWG2521).
+# GCC warns only in C++23. Apple Clang's id is clang-apple, so match the type.
+# The flag exists from Clang 17. $cxx.version.major is the LLVM major for both.
+#
+if ($cxx.id.type == 'clang' && $cxx.version.major >= 17)
+  cxx.coptions += -Wno-deprecated-literal-operator
+
+# API headers included by this executable trigger -Wreorder on Viewport
+# (common_pipestate.h) and -Wclass-memaccess on ResourceId. The library
+# already passes these flags for the same headers.
+#
+if ($cxx.class == 'gcc')
+{
+  cxx.coptions += -Wno-reorder
+  if ($cxx.id == 'gcc')
+    cxx.coptions += -Wno-class-memaccess
+}
+
+switch $cxx.target.class
+{
+  case 'macos'
+  {
+    cxx.poptions += -DRENDERDOC_PLATFORM_APPLE
+    cxx.libs += -framework Cocoa -framework QuartzCore
+  }
+  case 'linux'
+  {
+    cxx.poptions += -DRENDERDOC_PLATFORM_LINUX
+
+    if $xlib_on
+      cxx.poptions += -DRENDERDOC_WINDOWING_XLIB
+
+    if $xcb_on
+      cxx.poptions += -DRENDERDOC_WINDOWING_XCB
+
+    if $wayland_on
+      cxx.poptions += -DRENDERDOC_WINDOWING_WAYLAND
+
+    cxx.loptions += "-Wl,--no-as-needed" -rdynamic
+  }
+  case 'windows'
+    cxx.poptions += -DRENDERDOC_PLATFORM_WIN32
+}

@@ -1,0 +1,3 @@
+src/3rdparty symlink=dir
+src/api symlink=dir
+src/apple symlink=dir

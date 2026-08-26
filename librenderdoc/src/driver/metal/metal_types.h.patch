@@ -1,0 +1,15 @@
+--- metal_types.h.orig	2026-11-16 17:57:19
++++ metal_types.h	2026-11-16 17:57:01
+@@ -27,6 +27,12 @@
+ #include "api/replay/rdcstr.h"
+ #include "official/metal-cpp.h"
+ #include "serialise/serialiser.h"
++
++// Packaged NS::UInteger is uintptr_t (unsigned long on Darwin). Upstream's
++// amalgam remaps it to uint64_t. Serialise as 8-byte integers so capture
++// layout matches.
++BASIC_TYPE_SERIALISE(NS::UInteger, el, SDBasic::UnsignedInteger, 8);
++BASIC_TYPE_SERIALISE(NS::Integer, el, SDBasic::SignedInteger, 8);
+ 
+ // TODO: use Metal Feature sets to determine these values at capture time
+ const uint32_t MAX_RENDER_PASS_COLOR_ATTACHMENTS = 8;

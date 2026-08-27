@@ -5,7 +5,6 @@ src/3rdparty/include-bin symlink=dir
 src/3rdparty/md5 symlink=dir
 src/3rdparty/plthook symlink=dir
 src/3rdparty/superluminal symlink=dir
-src/3rdparty/tinyfiledialogs symlink=dir
 src/android symlink=dir
 src/api symlink=dir
 src/common symlink=dir

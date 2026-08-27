@@ -1,4 +1,3 @@
-src/3rdparty/glslang symlink=dir
 src/3rdparty/include-bin symlink=dir
 src/3rdparty/md5 symlink=dir
 src/3rdparty/superluminal symlink=dir

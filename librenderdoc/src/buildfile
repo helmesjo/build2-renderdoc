@@ -16,7 +16,8 @@ import impl_libs += libvulkan-headers%lib{vulkan-headers} \
                     stb_image_resize2%lib{stb_image_resize2} \
                     stb_truetype%lib{stb_truetype} \
                     libjpeg-compressor%lib{jpeg-compressor} \
-                    libtinyfiledialogs%lib{tinyfiledialogs}
+                    libtinyfiledialogs%lib{tinyfiledialogs} \
+                    libhalf%lib{half}
 
 if ($cxx.target.class == 'windows')
   import impl_libs += libdirectx-headers%lib{directx-headers}

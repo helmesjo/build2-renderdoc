@@ -1,6 +1,5 @@
 src/3rdparty/compressonator symlink=dir
 src/3rdparty/glslang symlink=dir
-src/3rdparty/half symlink=dir
 src/3rdparty/include-bin symlink=dir
 src/3rdparty/md5 symlink=dir
 src/3rdparty/plthook symlink=dir

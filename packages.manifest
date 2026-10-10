@@ -6,3 +6,6 @@ location: librenderdoc/
 
 :
 location: renderdoccmd/
+
+:
+location: librenderdoc-tests/

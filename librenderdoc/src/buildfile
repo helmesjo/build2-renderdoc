@@ -20,7 +20,8 @@ import impl_libs += libvulkan-headers%lib{vulkan-headers} \
                     libhalf%lib{half} \
                     libcmp-core%lib{CMP_Core} \
                     libglslang%lib{glslang} \
-                    libglslang%lib{glslang-default-resource-limits}
+                    libglslang%lib{glslang-default-resource-limits} \
+                    libgpuopen-gpuperfapi-headers%lib{gpuopen-gpuperfapi-headers}
 
 if ($cxx.target.class == 'windows')
   import impl_libs += libdirectx-headers%lib{directx-headers}

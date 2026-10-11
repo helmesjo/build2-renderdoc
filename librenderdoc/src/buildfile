@@ -28,7 +28,8 @@ import impl_libs += libvulkan-headers%lib{vulkan-headers} \
 if ($cxx.target.class == 'windows')
   import impl_libs += libdirectx-headers%lib{directx-headers} \
                       libgpuopen-ags-headers%lib{gpuopen-ags-headers} \
-                      libgpuopen-amddxext%lib{gpuopen-amddxext}
+                      libgpuopen-amddxext%lib{gpuopen-amddxext} \
+                      libnvapi%lib{nvapi}
 
 if $config.librenderdoc.metal
   import impl_libs += libmetal-cpp%lib{metal-cpp}

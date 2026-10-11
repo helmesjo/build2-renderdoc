@@ -8,7 +8,6 @@ src/core symlink=dir
 src/data symlink=dir
 src/driver/dx symlink=dir
 src/driver/dxgi symlink=dir
-src/driver/ihv/amd/official/DXExt symlink=dir
 src/driver/ihv/amd/official/RGA/elf symlink=dir
 src/driver/ihv/arm symlink=dir
 src/driver/ihv/nv/official/PerfKit symlink=dir
